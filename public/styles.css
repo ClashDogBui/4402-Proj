@@ -279,7 +279,8 @@ button, input, select { font: inherit; color: inherit; }
 }
 
 .inventory h2,
-.locations h2 { font-size: var(--step-4); }
+.locations h2,
+.reports h2 { font-size: var(--step-4); }
 
 .result-count {
   color: var(--gravel);
@@ -581,6 +582,58 @@ button, input, select { font: inherit; color: inherit; }
 .survey .pin.is-active text { fill: var(--steel); }
 .survey .pin:focus-visible { outline: none; }
 
+/* ---------- Reports ---------- */
+
+.reports {
+  padding-block: clamp(2.5rem, 6vw, 4.5rem);
+  background: var(--panel);
+  border-top: 3px solid var(--ink);
+}
+
+.report-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.75rem;
+}
+
+.report-tabs .button { padding: 0.55rem 0.95rem; }
+.report-tabs .button[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
+
+.reports__description { margin-block: 1.25rem 1rem; color: var(--gravel); }
+
+.report-table {
+  max-height: 34rem;
+  overflow: auto;
+  border-block: 1px solid var(--line);
+}
+
+.report-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  white-space: nowrap;
+}
+
+.report-table th,
+.report-table td {
+  padding: 0.6rem 0.9rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.report-table th {
+  position: sticky;
+  top: 0;
+  background: var(--ink);
+  color: var(--panel);
+  font-weight: 700;
+}
+
+.report-table .is-numeric { text-align: right; font-variant-numeric: tabular-nums; }
+.report-table tbody tr:hover { background: var(--paper); }
+.report-table__message { padding: 2rem 1rem; text-align: center; color: var(--gravel); }
+
 /* ---------- Footer ---------- */
 
 .footer {
@@ -838,7 +891,7 @@ button, input, select { font: inherit; color: inherit; }
 }
 
 @media (max-width: 520px) {
-  .masthead nav a:last-child { display: none; }
+  .masthead nav a[href="#locations"] { display: none; }
   .filters { gap: 1rem; }
   .field, .field select, .field--search input { width: 100%; }
   .inventory__actions { width: 100%; justify-content: space-between; }

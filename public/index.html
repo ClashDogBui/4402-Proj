@@ -26,6 +26,7 @@
       <nav aria-label="Main">
         <a href="#inventory">Inventory</a>
         <a href="#locations">Locations</a>
+        <a href="#reports">Reports</a>
       </nav>
     </div>
   </header>
@@ -123,6 +124,18 @@
             <desc id="survey-desc">Dealership locations plotted by latitude and longitude across the Midwest.</desc>
           </svg>
         </figure>
+      </div>
+    </section>
+
+    <section id="reports" class="reports" aria-labelledby="reports-title">
+      <div class="wrap">
+        <div class="inventory__head">
+          <h2 id="reports-title">Reports</h2>
+          <p id="report-count" class="result-count" aria-live="polite"></p>
+        </div>
+        <div id="report-tabs" class="report-tabs" role="group" aria-label="Choose a report"></div>
+        <p id="report-description" class="reports__description"></p>
+        <div id="report-table" class="report-table" role="region" aria-labelledby="reports-title" tabindex="0"></div>
       </div>
     </section>
   </main>

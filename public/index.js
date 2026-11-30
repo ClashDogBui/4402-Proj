@@ -37,6 +37,10 @@ const els = {
   addLocation: $('#a-location'),
   categoryOptions: $('#category-options'),
   toast: $('#toast'),
+  reportTabs: $('#report-tabs'),
+  reportCount: $('#report-count'),
+  reportDescription: $('#report-description'),
+  reportTable: $('#report-table'),
 };
 
 // ---------- Formatting ----------
@@ -357,6 +361,109 @@ function showLot(lotId) {
   document.getElementById('inventory').scrollIntoView();
 }
 
+// ---------- Reports ----------
+
+const orDash = (format) => (value) => (value == null ? '—' : format(value));
+const asMoney = orDash((v) => money.format(v));
+const asCents = orDash((v) => `$${Number(v).toFixed(2)}`);
+const asNumber = orDash((v) => number.format(v));
+const asText = orDash(String);
+const asMonths = orDash((v) => `${v} mo`);
+
+// Each column: label, how to get its text from a row, and whether it is right-aligned
+const col = (label, text, numeric = false) => ({ label, text, numeric });
+const reports = {
+  'shared-parts': {
+    label: 'Shared parts',
+    description: 'Replacement parts that fit two or more products, with stock on hand.',
+    columns: [
+      col('Part number', (r) => asText(r.partNumber)),
+      col('Part', (r) => asText(r.name)),
+      col('Fits products', (r) => asNumber(r.compatibleProducts), true),
+      col('In stock', (r) => asNumber(r.stock), true),
+      col('Price', (r) => asCents(r.price), true),
+    ],
+  },
+  'above-average-sales': {
+    label: 'Above-average sales',
+    description: 'Sales higher than the average sale at the same dealership.',
+    columns: [
+      col('Customer', (r) => asText(r.customerName)),
+      col('Machine', unitTitle),
+      col('Serial', (r) => asText(r.serialNumber)),
+      col('Location', (r) => cityOf(r.dealershipName)),
+      col('Date', (r) => asText(r.date)),
+      col('Amount', (r) => asMoney(r.saleAmount), true),
+    ],
+  },
+  leases: {
+    label: 'Leases',
+    description: 'Customers leasing equipment. Leases of 36 months or more are long-term.',
+    columns: [
+      col('Customer', (r) => asText(r.customerName)),
+      col('Machine', unitTitle),
+      col('Serial', (r) => asText(r.serialNumber)),
+      col('Type', (r) => asText(r.leaseType)),
+      col('Period', (r) => asMonths(r.period), true),
+      col('Amount', (r) => asMoney(r.amount), true),
+    ],
+  },
+  'loans-without-sales': {
+    label: 'Loans without sales',
+    description: 'Customers with a loan but no recorded equipment purchase.',
+    columns: [
+      col('Customer', (r) => asText(r.customerName)),
+      col('Loan number', (r) => asText(r.loanNumber)),
+      col('Interest', (r) => orDash((v) => `${v}%`)(r.interest), true),
+      col('Term', (r) => asMonths(r.termPeriod), true),
+      col('Amount', (r) => asMoney(r.amount), true),
+    ],
+  },
+};
+
+let reportRequest = 0;
+
+async function showReport(name) {
+  const report = reports[name];
+  const request = ++reportRequest;
+
+  if (!els.reportTabs.children.length) renderReportTabs();
+  els.reportTabs.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.report === name)));
+  els.reportDescription.textContent = report.description;
+  els.reportCount.textContent = '';
+  els.reportTable.innerHTML = '<p class="report-table__message">Loading report</p>';
+
+  try {
+    const rows = await getJson(`/api/reports/${name}`);
+    if (request !== reportRequest) return; // another report was chosen meanwhile
+    renderReport(report, rows);
+  } catch (err) {
+    if (request !== reportRequest) return;
+    console.error(err);
+    els.reportTable.innerHTML = '<p class="report-table__message">This report could not be loaded. Select it again to retry.</p>';
+  }
+}
+
+function renderReportTabs() {
+  els.reportTabs.innerHTML = Object.entries(reports).map(([name, r]) => `
+    <button class="button button--ghost" type="button" data-report="${name}" aria-pressed="false">${escapeHtml(r.label)}</button>`).join('');
+}
+
+function renderReport({ label, columns }, rows) {
+  els.reportCount.textContent = `${number.format(rows.length)} ${rows.length === 1 ? 'row' : 'rows'}`;
+  if (!rows.length) {
+    els.reportTable.innerHTML = '<p class="report-table__message">Nothing to show in this report.</p>';
+    return;
+  }
+
+  const cls = (c) => (c.numeric ? ' class="is-numeric"' : '');
+  els.reportTable.innerHTML = `
+    <table aria-label="${escapeHtml(label)}">
+      <thead><tr>${columns.map((c) => `<th scope="col"${cls(c)}>${escapeHtml(c.label)}</th>`).join('')}</tr></thead>
+      <tbody>${rows.map((row) => `<tr>${columns.map((c) => `<td${cls(c)}>${escapeHtml(c.text(row))}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table>`;
+}
+
 // ---------- Add and delete equipment ----------
 
 const productLabel = (p) => {
@@ -587,4 +694,10 @@ els.addDialog.addEventListener('click', (e) => {
   if (e.target === els.addDialog) els.addDialog.close();
 });
 
+els.reportTabs.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-report]');
+  if (btn) showReport(btn.dataset.report);
+});
+
 load();
+showReport('shared-parts');

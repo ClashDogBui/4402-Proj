@@ -153,4 +153,90 @@ router.get('/dealerships', (_req, res) => {
   res.status(200).json(rows);
 });
 
+// Reports: queries 2-5 from test_queries.sql, using the API's field names.
+// Query 1 is covered by GET /equipments.
+const REPORTS = {
+  // Query 2: parts that fit two or more products
+  'shared-parts': `
+    SELECT
+      pt."part id"                  AS partId,
+      pt."part number"              AS partNumber,
+      pt.name,
+      pt.stock,
+      pt.price,
+      COUNT(DISTINCT p.product_id)  AS compatibleProducts
+    FROM Parts pt
+    JOIN "Part relation" pr ON pt."part id" = pr."part id"
+    JOIN product p ON pr."product id" = p.product_id
+    GROUP BY pt."part id", pt."part number", pt.name, pt.stock, pt.price
+    HAVING COUNT(DISTINCT p.product_id) >= 2
+    ORDER BY compatibleProducts DESC
+  `,
+  // Query 3: sales above the average at their dealership
+  'above-average-sales': `
+    SELECT
+      s."sale id"      AS saleId,
+      c.name           AS customerName,
+      p.category,
+      p.sub_category   AS subCategory,
+      i.serial         AS serialNumber,
+      s."sale amount"  AS saleAmount,
+      s.date,
+      d.name           AS dealershipName
+    FROM Sale s
+    LEFT JOIN customer c ON s."account id" = c."account id"
+    JOIN inventory i ON s."inventory id" = i.id
+    JOIN product p ON i.product_id = p.product_id
+    JOIN Dealership d ON s.dealership = d.dealership_id
+    WHERE s."sale amount" > (
+      SELECT AVG(s2."sale amount")
+      FROM Sale s2
+      WHERE s2.dealership = s.dealership
+    )
+    ORDER BY s."sale amount" DESC
+  `,
+  // Query 4: customers leasing equipment
+  leases: `
+    SELECT
+      l."lease id"    AS leaseId,
+      c.name          AS customerName,
+      i.serial        AS serialNumber,
+      p.category,
+      p.sub_category  AS subCategory,
+      l.period,
+      l.amount,
+      CASE
+        WHEN l.period >= 36 THEN 'Long-Term'
+        ELSE 'Short-Term'
+      END             AS leaseType
+    FROM Lease l
+    JOIN customer c ON l."account id" = c."account id"
+    JOIN inventory i ON l."inventory id" = i.id
+    JOIN product p ON i.product_id = p.product_id
+    ORDER BY l.period DESC, l.amount DESC
+  `,
+  // Query 5: customers with a loan but no recorded sale
+  'loans-without-sales': `
+    SELECT
+      c."account id"   AS accountId,
+      c.name           AS customerName,
+      l."loan number"  AS loanNumber,
+      l.amount,
+      l.interest,
+      l."term period"  AS termPeriod
+    FROM Loans l
+    JOIN customer c ON l."account id" = c."account id"
+    WHERE NOT EXISTS (
+      SELECT 1 FROM Sale s WHERE s."account id" = c."account id"
+    )
+    ORDER BY l.amount DESC
+  `,
+};
+
+for (const [name, sql] of Object.entries(REPORTS)) {
+  router.get(`/reports/${name}`, (_req, res) => {
+    res.status(200).json(db.prepare(sql).all());
+  });
+}
+
 module.exports = router;
