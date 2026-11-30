@@ -23,15 +23,15 @@ db.exec(`
     category      TEXT,
     sub_category  TEXT,
     feature       REAL
-  );
-
-  -- Extra specs per product (id is the product_id)
+  ); 
+   
   CREATE TABLE "product-features" (
-    id               INTEGER PRIMARY KEY REFERENCES product(product_id),
-    feature          TEXT,
-    "feature-value"  TEXT,
-    unit             TEXT,
-    UNIQUE (id, feature)
+    id INTEGER NOT NULL REFERENCES product(product_id),
+    feature TEXT NOT NULL,
+    "feature-value" TEXT,
+    unit TEXT,
+    PRIMARY KEY (id, feature)
+  
   );
 
   CREATE TABLE Dealership (
@@ -72,15 +72,16 @@ db.exec(`
   );
 
   CREATE TABLE "Part relation" (
-    "part id"     INTEGER NOT NULL REFERENCES "Parts"("part id"),
-    "product id"  INTEGER NOT NULL REFERENCES product(product_id)
+    "part id" INTEGER NOT NULL REFERENCES "Parts"("part id"),
+    "product id" INTEGER NOT NULL REFERENCES product(product_id),
+    PRIMARY KEY ("part id", "product id")
   );
 
   CREATE TABLE "Loans" (
     "loan id"      INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
     "loan number"  TEXT NOT NULL,
     "account id"   INTEGER REFERENCES customer("account id"),
-    ammount        NUMERIC,
+    amount        NUMERIC,
     interest       NUMERIC,
     "term period"  INTEGER
   );
