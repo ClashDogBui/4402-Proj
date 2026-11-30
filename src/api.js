@@ -50,8 +50,7 @@ router.get('/equipments/:id', (req, res) => {
   res.status(200).json(withFeatures(row));
 });
 
-// Body: either productId (existing product) or category + price (creates a new product),
-// plus serialNumber, condition, engineHours, dealershipId
+// for posting new equipments
 router.post('/equipments', (req, res) => {
   const {
     productId, category, subCategory, price,
@@ -121,7 +120,6 @@ router.delete('/equipments/:id', (req, res) => {
   }
 });
 
-// Products that equipment can be added under, with their features
 router.get('/products', (_req, res) => {
   const rows = db.prepare(`
     SELECT product_id AS id, category, sub_category AS subCategory, price
@@ -131,7 +129,7 @@ router.get('/products', (_req, res) => {
   res.status(200).json(rows.map((p) => ({ ...p, features: getFeatures.all(p.id) })));
 });
 
-// Dealership locations, with how many units each has available
+// Dealership locations and the units 
 router.get('/dealerships', (_req, res) => {
   const rows = db.prepare(`
     SELECT
@@ -153,10 +151,8 @@ router.get('/dealerships', (_req, res) => {
   res.status(200).json(rows);
 });
 
-// Reports: queries 2-5 from test_queries.sql, using the API's field names.
-// Query 1 is covered by GET /equipments.
 const REPORTS = {
-  // Query 2: parts that fit two or more products
+  // Query 2 parts that fit two or more products
   'shared-parts': `
     SELECT
       pt."part id"                  AS partId,
@@ -172,7 +168,7 @@ const REPORTS = {
     HAVING COUNT(DISTINCT p.product_id) >= 2
     ORDER BY compatibleProducts DESC
   `,
-  // Query 3: sales above the average at their dealership
+  // Query 3 sales above the average at their dealership
   'above-average-sales': `
     SELECT
       s."sale id"      AS saleId,
@@ -195,7 +191,7 @@ const REPORTS = {
     )
     ORDER BY s."sale amount" DESC
   `,
-  // Query 4: customers leasing equipment
+  // Query 4 customers leasing equipment
   leases: `
     SELECT
       l."lease id"    AS leaseId,
@@ -215,7 +211,7 @@ const REPORTS = {
     JOIN product p ON i.product_id = p.product_id
     ORDER BY l.period DESC, l.amount DESC
   `,
-  // Query 5: customers with a loan but no recorded sale
+  // Query 5 customers with a loan but no recorded sale
   'loans-without-sales': `
     SELECT
       c."account id"   AS accountId,
