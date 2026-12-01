@@ -15,4 +15,9 @@ Then open http://localhost:3000.
 
 # Test Queries
 
-To run the queries go into the website https://www.db-book.com/university-lab-dir/sqljs.html load the deere.sqlite file and then paste and execute the queries to get the results. 
+The first query is in the invetory section of the website where it shows the inventory that is in our database and the other four queries are located in our report section of the website under the buttons 'Shared parts', 'Above-average sales', 'Leases', and 'Loans without sales'
+
+--------------OR--------------
+
+To run the queries yourself or make new queries you can go into the website https://www.db-book.com/university-lab-dir/sqljs.html load the deere.sqlite file and then paste and execute the queries to get the results. 
+
